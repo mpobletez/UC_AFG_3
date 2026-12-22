@@ -1,4 +1,4 @@
-# UC_AFG2 — Actividad Final de Graduación 2
+# UC_AFG2 — Actividad Final de Graduación 3
 
 Proyecto AFG1 / AFG-II: modelamiento del riesgo de incendios forestales en la Región de Valparaíso mediante clasificación binaria a nivel comuna–mes.
 
