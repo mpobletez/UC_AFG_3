@@ -4,3 +4,6 @@ __pycache__/
 resultados/
 *.joblib
 AFG1_datos_modelado.csv
+
+
+resultados_auditoria_anova/

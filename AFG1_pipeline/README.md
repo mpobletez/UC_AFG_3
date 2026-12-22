@@ -76,3 +76,65 @@ Cargar archivos joblib únicamente desde fuentes confiables. El modelo serializa
 - La clase positiva es escasa. Interpretar métricas por fold y no asumir desempeño operativo.
 - Los resultados de experimentos anteriores no se presentan como resultados de esta versión. Regenerar las tablas y comparar bajo el mismo conjunto de datos y configuración.
 - Registrar versiones exactas de dependencias, commit, configuración y hashes de fuentes para reproducibilidad.
+
+
+## Rama auxiliar: auditoría de sensibilidad ANOVA
+
+Esta sección aplica exclusivamente a la rama `auditoria_sensibilidad_anova`.
+No está destinada a fusionarse con `main`. Con el Excel consolidado existente,
+desde la raíz del repositorio:
+
+```bash
+python -m pip install -r AFG1_pipeline/requirements.txt
+python main.py --auditoria-anova
+# Alternativa equivalente:
+python AFG1_pipeline/auditoria_sensibilidad_anova.py --config AFG1_pipeline/configuracion.json
+```
+
+El modo auxiliar no ejecuta ETL, no entrena el modelo final, no evalúa TEST ni
+escribe en `resultados/`. La ejecución normal de `python main.py` se mantiene.
+
+Se evalúa la hipótesis de que el filtro ANOVA (alpha de referencia 0.04) más
+humedad relativa por criterio experto mantiene mejor rendimiento y parsimonia
+que otros cortes o la ausencia de filtro. Se reportan todos los escenarios,
+incluso si alguno supera la referencia; no se selecciona un alpha a posteriori
+para alterar los resultados oficiales.
+
+- **global_train**: ranking ANOVA sobre TRAIN completo; aproxima el protocolo
+  histórico de main y permite comparar con sus cifras. La selección global
+  utiliza etiquetas de las ventanas de validación, por lo que es exploratoria.
+- **por_fold**: ranking ANOVA y limpieza de candidatas ajustados únicamente en
+  el entrenamiento de cada fold; los datos y etiquetas de validación no
+  intervienen en la selección. Es el protocolo preferente para la comparación.
+- **SIN_ANOVA**: todas las candidatas numéricas no constantes del ámbito de
+  ajuste, excluyendo la fuga directa `cantidad_incendios`. La variable experta
+  se conserva también en este escenario.
+- Se mantienen los mismos folds válidos por meses, regresión logística
+  balanceada, C=0.1, umbral=0.675 y semilla=42 de la configuración vigente,
+  con los mismos rezagos t-1, t-2, t-3, media3, estacionalidad y comuna.
+  PR-AUC es average precision media en los folds; se muestran también recall
+  promedio y acumulado, precisión, F1, Brier, ROC-AUC, balanced accuracy y
+  matrices de confusión acumuladas. El ranking incluye q-values BH descriptivos
+  (no se utilizan para seleccionar).
+- En contraste con la limpieza estructural previa al split de main, aquí se
+  descarta TEST inmediatamente después del corte cronológico por llaves
+  temporales, y la limpieza se hace en el ámbito de ajuste. El universo de
+  candidatas del ranking puede diferir. Se presupone disponibilidad oportuna
+  de los predictores originales y se usa el Excel ya consolidado; la auditoría
+  no certifica ausencia de fugas en el ETL previo. El ANOVA se aplica a las
+  variables de origen, no a sus atributos rezagados, igual que en main.
+
+Salidas independientes en `AFG1_pipeline/resultados_auditoria_anova/`:
+
+| Archivo | Contenido |
+| --- | --- |
+| auditoria_anova_ranking_train.csv | Ranking de TRAIN con F, p, q y cobertura |
+| auditoria_anova_ranking_por_fold.csv | Ranking de cada ventana de entrenamiento |
+| auditoria_metricas_por_fold.csv | Métricas, variables y tamaño de validación por escenario/fold |
+| auditoria_sensibilidad_alpha_cv.csv | Resumen comparativo con deltas respecto a alpha 0.04 dentro de cada protocolo |
+| auditoria_metadatos.json | Partición, folds, alpha, C, umbral, semilla y alcance |
+
+Los archivos generados se excluyen de Git por defecto. Las métricas son
+exploratorias y no sustituyen las oficiales, especialmente con pocos positivos.
+
+Resultados de la ejecución de referencia: [AUDITORIA_ANOVA.md](AUDITORIA_ANOVA.md).
